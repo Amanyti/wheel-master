@@ -1,22 +1,30 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:isolate';
 import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart' as mobile;
 import '../domain/session.dart';
 
 class AppDatabase {
   AppDatabase(this.db);
   final Database db;
   static Future<AppDatabase> open({String? path}) async {
-    sqfliteFfiInit();
+    final DatabaseFactory factory;
+    if (Platform.isAndroid || Platform.isIOS) {
+      factory = mobile.databaseFactory;
+    } else {
+      sqfliteFfiInit();
+      factory = databaseFactoryFfi;
+    }
     path ??= p.join(
       (await getApplicationSupportDirectory()).path,
       'roleta.sqlite',
     );
-    final db = await databaseFactoryFfi.openDatabase(
+    final db = await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
         version: 1,

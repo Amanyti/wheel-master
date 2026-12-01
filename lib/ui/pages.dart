@@ -1,11 +1,9 @@
-import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import '../domain/session.dart';
+import '../data/results_exporter.dart';
 import '../state/roulette_store.dart';
 import 'wheel.dart';
 
@@ -875,34 +873,11 @@ class _WheelPageState extends State<WheelPage> with TickerProviderStateMixin {
 class ResultsPage extends StatelessWidget {
   const ResultsPage({super.key});
   Future<void> export(BuildContext context) async {
-    final s = store.current;
+    final session = store.current;
     await attempt(context, () async {
-      final path = await FilePicker.platform.saveFile(
-        dialogTitle: 'Exportar resultados',
-        fileName: 'resultados.csv',
-        type: FileType.custom,
-        allowedExtensions: ['csv'],
-      );
-      if (path == null) return;
-      String field(String value) {
-        if (RegExp(r'^[=+@\-\t\r]').hasMatch(value)) value = "'$value";
-        return '"${value.replaceAll('"', '""')}"';
+      if (await ResultsExporter().save(session) && context.mounted) {
+        message(context, 'Resultados exportados.');
       }
-
-      final rows = <List<String>>[
-        ['Sessão', 'Jogador', 'Sorteado', 'Data'],
-        ...s.active.map(
-          (d) => [s.name, d.player, d.target, d.date.toIso8601String()],
-        ),
-      ];
-      await File(
-        path.toLowerCase().endsWith('.csv') ? path : '$path.csv',
-      ).writeAsString(
-        '\uFEFF${rows.map((r) => r.map(field).join(';')).join('\r\n')}',
-        encoding: utf8,
-        flush: true,
-      );
-      if (context.mounted) message(context, 'Resultados exportados.');
     });
   }
 
